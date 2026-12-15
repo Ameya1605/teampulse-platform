@@ -1,41 +1,62 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+model Document {
+  id             Int          @id @default(autoincrement())
+  organizationId Int
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  filePath       String
+  sizeBytes      Int
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
-generator client {
-  provider = "prisma-client-js"
+  @@index([organizationId])
 }
 
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+model User {
+  id               Int           @id @default(autoincrement())
+  email            String        @unique
+  passwordHash     String
+  role             String
+  organizationId   Int
+  organization     Organization  @relation(fields: [organizationId], references: [id])
+  auditLogs        AuditLog[]    @relation("ActorLogs")
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([organizationId])
 }
 
-model documents {
-  id Int @id @default(autoincrement())
-  organization_id Int
-  file_path String
-  size_bytes Int
+model Organization {
+  id          Int          @id @default(autoincrement())
+  name        String
+  domain      String
+  createdAt   DateTime     @default(now())
+  users       User[]
+  documents   Document[]
+  auditLogs   AuditLog[]
+
+  @@index([domain])
 }
 
-model users {
-  id Int @id @default(autoincrement())
-  email String
-  password_hash String
-  role String
-}
+model Document {
+  id               Int          @id @default(autoincrement())
+  organizationId   Int
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  filePath         String
+  sizeBytes        Int
+  createdAt        DateTime     @default(now())
 
-model organizations {
-  id Int @id @default(autoincrement())
-  name String
-  domain String
-  created_at String
+  @@index([organizationId])
 }
 
 model AuditLog {
-  id Int @id @default(autoincrement())
-  organization_id Int
-  actor_id Int
-  action String
-  ip_address String
-  created_at DateTime
+  id               Int          @id @default(autoincrement())
+  organizationId   Int
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  actorId          Int
+  actor            User         @relation("ActorLogs", fields: [actorId], references: [id])
+  action           String
+  ipAddress        String
+  createdAt        DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([actorId])
 }
